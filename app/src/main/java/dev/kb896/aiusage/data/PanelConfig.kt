@@ -1115,6 +1115,7 @@ data class PanelConfig(
     val homeNet: String = "",
     /** Lying face down and not touched for a while, the scene is dimmed. */
     val stayDimFaceDown: Boolean = true,
+    val gymWallet: Boolean = false,
     val searchOffline: Boolean = true,
     val threeFingers: ThreeFingers = ThreeFingers.SCREENSHOT,
 ) {

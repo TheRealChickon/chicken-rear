@@ -52,6 +52,15 @@ object AdvancedPage {
             }
         }
 
+        if (android.os.Build.DEVICE == "popsicle") {
+            val wallet = CompanionUi.card(column)
+            SettingsRows.title(wallet, "Gym card")
+            SettingsRows.toggle(wallet, "Double-press power for Mi Wallet", config.gymWallet) { on ->
+                host.write { it.copy(gymWallet = on) }
+            }
+            SettingsRows.note(wallet, "Double-press again to close the card picker. Closing it or turning off the screen restores Google Pay. Chicken Rear takes over the Mi Wallet power shortcut while enabled. Requires Shizuku.")
+        }
+
         val xiaomi = CompanionUi.card(column)
         SettingsRows.title(xiaomi, "These act on Xiaomi's screen")
         SettingsRows.note(xiaomi, "These rules change the rear screen’s power or brightness.")

@@ -109,7 +109,10 @@ class RearUserService : IRearService.Stub {
         PinFace.pictures = { name -> notePictures.get(name) }
     }
 
+    private val gymWallet = GymWallet { context }
+
     override fun destroy() {
+        gymWallet.wanted(false)
         setCircleSession(0, -1)
         // Going anyway with the process, the token dying with it; said first, so it is seen to.
         letGoOfBack("the service is going")
@@ -1306,6 +1309,7 @@ class RearUserService : IRearService.Stub {
             moreApps = config.moreApps
             // The phone's own search kept off the internet (SearchOffline): applied as this process hears it is wanted.
             searchOffline.wanted(config.searchOffline)
+            gymWallet.wanted(config.gymWallet && android.os.Build.DEVICE == "popsicle")
             // A wake of the app's own can light a back switched off by hand: the double tap is read for its latch.
             latchWanted = (noticesOn && config.noticeWake) || (config.chargeAnim && config.chargeWhenDark) || (config.stayOn && config.sceneOn)
             if (wasCompanion != companion) Log.i(TAG, if (companion) "companion mode — Xiaomi's rear screen is the base" else "replace mode — the panel has the rear")
