@@ -2,6 +2,13 @@
 
 Versions are the upstream release this fork is based on plus the fork's own count.
 
+## Unreleased
+
+### Fixed
+
+- Removed the waiting message from the foreground service. Empty polls no longer repost
+  the notification, and polling respects dismissal until the service starts again.
+
 ## 1.2.1-cr4
 
 ### Added

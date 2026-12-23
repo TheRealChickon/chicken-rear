@@ -1080,11 +1080,18 @@ class UsagePollService : Service() {
         // crossed a band.
         limitNotifier.onState(app.repository.state.value)
 
-        // Re-post the ongoing notification so the shade and the island follow the new
-        // reading. startForeground is not repeated — the service is already foreground,
-        // and notify() on the same id is the documented way to update it.
-        getSystemService(NotificationManager::class.java)
-            ?.notify(NOTIFICATION_ID, notification())
+        // Respect a swipe until the service restarts. Clear stale numbers once on
+        // sign-out, but never refresh a status with no readings on either side.
+        val manager = getSystemService(NotificationManager::class.java)
+        val current = manager?.activeNotifications?.firstOrNull {
+            it.id == NOTIFICATION_ID && it.tag == null
+        }
+        if (manager != null && current != null) {
+            val next = notification()
+            if (next.hasReading() || current.notification.hasReading()) {
+                manager.notify(NOTIFICATION_ID, next)
+            }
+        }
 
         val payload = StatePayload.encode(app.repository.state.value, config(), WeatherPoll.latest)
         // Companion mode: the config to the shell, nothing placed (and no watchdog reading).
@@ -1187,12 +1194,9 @@ class UsagePollService : Service() {
         return decision
     }
 
-    /**
-     * Ongoing foreground notification. Deliberately static/generic text only — no
-     * utilisation numbers, no account names, no timestamps rendered here. Nothing
-     * about this notification, or any log line in this class, carries anything
-     * beyond what's already true from the app being installed.
-     */
+    // Only IslandNotification.decorate sets a body, and only for actual readings.
+    private fun Notification.hasReading() = !extras.getCharSequence(Notification.EXTRA_TEXT).isNullOrEmpty()
+
     private fun notification(): Notification {
         val mgr = getSystemService(NotificationManager::class.java)
         mgr.createNotificationChannel(
@@ -1207,20 +1211,12 @@ class UsagePollService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val builder = Notification.Builder(this, CHANNEL)
-            .setContentTitle("Magic Rear")
-            // The empty state only — IslandNotification.decorate replaces this the
-            // moment there are readings. It used to say "tap to show on the rear panel",
-            // which was an instruction, and placing the panel by hand stopped being a
-            // step once the service started recovering it on its own. Tapping still
-            // works and is still the one recovery path that does not need the app
-            // opened; it is simply no longer something anyone has to be told.
-            .setContentText("Waiting for the first reading")
-            // Ours, not a stock system glyph — this one is permanently in the
-            // status bar, so it is the app's face more than any other icon.
+            .setContentTitle("Chicken Rear")
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(NOTIFICATION_TINT)
             .setContentIntent(tap)
-            .setOngoing(true)
             // Once the numbers exist, this notification carries them — into the shade
             // and, on HyperOS, into the island. Decorating the notification the service
             // must keep alive anyway costs nothing; a second permanent one would.
